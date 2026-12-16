@@ -22,6 +22,7 @@ class FakeEngine:
         self.calls: list[tuple[str, Path | None]] = []
         self._fail_start = fail_start
         self._output: Path | None = None
+        self.alive = True  # False simula una captura que muere a mitad
 
     def start(self, output: Path) -> None:
         self.calls.append(("start", output))
@@ -35,7 +36,7 @@ class FakeEngine:
         return self._output
 
     def is_recording(self) -> bool:
-        return self._output is not None
+        return self._output is not None and self.alive
 
     def recover(self, output: Path) -> Path:
         self.calls.append(("recover", output))
@@ -123,3 +124,19 @@ def test_check_recoveries_and_recover(app, tmp_path):
     wait_state(coord, "IDLE")
     assert engine.calls == [("recover", mkv.with_suffix(".mp4"))]
     assert coord.snapshot()["last_saved"] == mkv.with_suffix(".mp4")
+
+
+def test_capture_that_dies_is_stopped_and_saved(app, tmp_path):
+    # Lo que pasaba al cerrar la consola de ffmpeg: la imagen moría y la app seguía grabando.
+    engine = FakeEngine()
+    coord = make(tmp_path, engine)
+    coord.record()
+    wait_state(coord, "RECORDING")
+    output = engine.calls[0][1]
+    engine.alive = False
+    wait_state(coord, "IDLE")
+    snap = coord.snapshot()
+    assert [c[0] for c in engine.calls] == ["start", "stop"]
+    assert snap["last_saved"] == output
+    assert "se cortó sola" in snap["message"]
+    coord.close()

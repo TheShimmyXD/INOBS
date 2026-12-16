@@ -16,6 +16,7 @@ if errorlevel 1 (
 %PY% -m venv .venv || goto :error
 .venv\Scripts\python -m pip install --upgrade pip || goto :error
 .venv\Scripts\python -m pip install -r requirements.txt || goto :error
+.venv\Scripts\python shortcut.py || goto :error
 
 where ffmpeg >nul 2>nul
 if errorlevel 1 (
@@ -25,8 +26,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo Listo. Abre INOBS con:
-echo   .venv\Scripts\python main.py
+echo Listo. Abre INOBS desde el menu Inicio o con:
+echo   .venv\Scripts\pythonw main.py
 pause
 exit /b 0
 

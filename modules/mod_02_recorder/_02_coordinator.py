@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -20,7 +21,10 @@ from modules.mod_02_recorder.workers._02_worker_recorder import EngineWorker
 from services._01_service_engine import CaptureEngine, EngineError, create_engine
 from services._02_service_output import default_videos_dir, list_folder
 
+log = logging.getLogger(__name__)
+
 TICK_MS = 500
+LOST_MESSAGE = "La captura se cortó sola a los {elapsed}: se guardó lo grabado hasta ese momento."
 
 
 def _default_engine() -> CaptureEngine:
@@ -41,6 +45,8 @@ class RecorderCoordinator(QObject):
     2. Correr start, stop y recover del motor en un worker y llevar la máquina de estados.
     3. Contar el tiempo grabado, recordar la carpeta elegida y buscar
        grabaciones cortadas al abrir.
+    4. Vigilar el motor en cada tic: si la captura muere mientras graba, parar y guardar
+       lo que haya en vez de seguir con la imagen congelada.
 
     SEÑALES
     -------
@@ -75,7 +81,7 @@ class RecorderCoordinator(QObject):
 
         self._timer = QTimer(self)
         self._timer.setInterval(TICK_MS)
-        self._timer.timeout.connect(self._emit_elapsed)
+        self._timer.timeout.connect(self._on_tick)
 
         # Se guarda la referencia al worker: sin ella Python podría liberarlo
         # mientras el hilo todavía lo está ejecutando.
@@ -171,6 +177,20 @@ class RecorderCoordinator(QObject):
         else:
             self.logic.saved(payload["path"])
         self.state_changed.emit(self.snapshot())
+
+    def _on_tick(self) -> None:
+        self._emit_elapsed()
+        engine = self._engine
+        if self.logic.state is not RecordingState.RECORDING or engine is None:
+            return
+        if engine.is_recording():
+            return
+        elapsed = format_elapsed(self._clock() - self._started_at)
+        log.warning("La captura dejó de grabar a los %s; se para y se guarda.", elapsed)
+        if not self.logic.engine_lost(LOST_MESSAGE.format(elapsed=elapsed))["ok"]:
+            return
+        self._timer.stop()
+        self._launch("stop", engine.stop)
 
     def _emit_elapsed(self) -> None:
         if self.logic.state is RecordingState.RECORDING:

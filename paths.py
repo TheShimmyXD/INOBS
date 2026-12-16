@@ -30,3 +30,8 @@ LOCAL_SETTINGS_JSON = JSON_DIR / "local_settings.json"
 
 # Credenciales cifradas (usuario, hashes, contraseñas cifradas). NO se versiona.
 SECURE_CREDENTIALS_JSON = JSON_DIR / "secure_credentials.json"
+
+# -- Escritorio de Windows -------------------------------------
+
+# Ícono del acceso del menú Inicio; lo genera shortcut.py desde el logo. NO se versiona.
+APP_ICON_ICO = RESOURCES_DIR / "inobs.ico"

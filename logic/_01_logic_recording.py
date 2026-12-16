@@ -82,6 +82,8 @@ class RecordingLogic:
         -> engine_started()            -> RECORDING
     RECORDING
         -> stop()                      -> STOPPING
+        -> engine_lost(message)        -> STOPPING   (la captura se cortó sola: se guarda
+                                                      lo grabado y el aviso queda visible)
     STOPPING
         -> saved(path)                 -> IDLE       (recuerda el último archivo)
     IDLE / ERROR
@@ -120,6 +122,13 @@ class RecordingLogic:
     def stop(self) -> dict:
         if self.state is not RecordingState.RECORDING:
             return self._reject("stop")
+        return self._move(RecordingState.STOPPING)
+
+    def engine_lost(self, message: str) -> dict:
+        """La captura murió mientras grababa: se para y se guarda lo que haya, con aviso."""
+        if self.state is not RecordingState.RECORDING:
+            return self._reject("engine_lost")
+        self.error_message = message
         return self._move(RecordingState.STOPPING)
 
     def recover(self) -> dict:

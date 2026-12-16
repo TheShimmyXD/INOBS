@@ -33,6 +33,7 @@ resources/output/
 outputs/*
 !outputs/.gitkeep
 resources/json/*_cache.json
+resources/inobs.ico
 *.log
 
 # -- Archivos de datos reales ----------------------------------

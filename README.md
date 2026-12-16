@@ -69,12 +69,19 @@ python3 -m venv --system-site-packages .venv
 
 ### Windows 11
 
-Doble clic en `install.bat`, sin permisos de administrador. A mano, en PowerShell:
+Doble clic en `install.bat`, sin permisos de administrador. Crea `.venv`, instala las
+dependencias y deja el acceso **INOBS** en el menú Inicio, con su ícono y sin consola. A
+mano, en PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python shortcut.py
 ```
+
+`shortcut.py` dibuja `resources/inobs.ico` desde el logo y crea el acceso con el
+AppUserModelID de INOBS; la ventana lleva el mismo, así la barra de tareas la muestra como
+INOBS aunque el Python sea el de la Tienda (que si no la agrupa con Python).
 
 ## Uso
 

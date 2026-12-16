@@ -98,3 +98,17 @@ def test_recover_cycle_blocks_recording():
     assert logic.last_saved == out
     assert logic.recover()["ok"] and logic.failed("sin MKV")["state"] == "ERROR"
     assert logic.recover()["ok"]  # desde ERROR se puede reintentar
+
+
+def test_engine_lost_stops_and_keeps_the_notice(tmp_path: Path) -> None:
+    logic = RecordingLogic(exists=lambda _p: False)
+    assert not logic.engine_lost("x")["ok"] and logic.state is RecordingState.IDLE
+    logic.start(tmp_path, NOW)
+    logic.engine_started()
+    assert logic.engine_lost("se cortó la imagen")["ok"]
+    assert logic.state is RecordingState.STOPPING
+    saved = tmp_path / "INOBS_2026-12-15_09-05-07.mp4"
+    assert logic.saved(saved)["ok"] and logic.state is RecordingState.IDLE
+    # El aviso sigue a la vista junto al archivo guardado hasta la próxima grabación.
+    assert logic.error_message == "se cortó la imagen" and logic.last_saved == saved
+    assert logic.start(tmp_path, NOW)["ok"] and logic.error_message == ""

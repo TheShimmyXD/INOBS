@@ -32,6 +32,9 @@ LIMITER = "alimiter=limit=0.891:level=0:latency=1"
 START_TIMEOUT_S = 10
 STOP_TIMEOUT_S = 20
 FINISH_TIMEOUT_S = 600
+# ffmpeg es un programa de consola: lanzado desde pythonw (sin consola) Windows le abre una
+# ventana propia, y si el usuario la cierra mata a ffmpeg y la imagen se congela. Sin ventana.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 log = logging.getLogger(__name__)
 
@@ -113,7 +116,9 @@ def finish_to_mp4(ffmpeg: str, mkv: Path, tracks: list[RawTrack], output: Path) 
     if not mkv.exists():
         raise EngineError(f"No se escribió la imagen de la grabación ({mkv}).")
     cmd = build_finish_command(ffmpeg, mkv, tracks, output)
-    done = subprocess.run(cmd, capture_output=True, text=True, timeout=FINISH_TIMEOUT_S)
+    done = subprocess.run(
+        cmd, capture_output=True, text=True, timeout=FINISH_TIMEOUT_S, creationflags=NO_WINDOW
+    )
     if done.returncode != 0 or not output.exists():
         raise EngineError(
             f"No se pudo pasar a MP4; la grabación queda en {mkv}. "
@@ -204,7 +209,10 @@ class WindowsEngine:
         self._log: Path | None = None
 
     def is_recording(self) -> bool:
-        return self._proc is not None and self._proc.poll() is None
+        """ffmpeg sigue vivo y la imagen le sigue llegando (False si se cortó a mitad)."""
+        if self._proc is None or self._proc.poll() is not None:
+            return False
+        return self._pump is None or self._pump.is_alive()
 
     @property
     def capture_pid(self) -> int | None:
@@ -246,7 +254,9 @@ class WindowsEngine:
             height, width = first.shape[:2]  # type: ignore[attr-defined]
             cmd = build_encode_command(self._ffmpeg, width, height, mkv)
             with self._log.open("wb") as err:
-                self._proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=err)
+                self._proc = subprocess.Popen(
+                    cmd, stdin=subprocess.PIPE, stderr=err, creationflags=NO_WINDOW
+                )
             t0 = time.monotonic()
             for role, device in (("sistema", system), ("mic", mic)):
                 if device is not None:
@@ -285,6 +295,7 @@ class WindowsEngine:
         self._proc = None
         if code != 0:
             log.warning("ffmpeg terminó con código %s (registro en %s).", code, self._log)
+            self._log = None  # se conserva para revisar el fallo
         return self._finish(tracks)
 
     def _close_sources(self, end: float) -> list[RawTrack]:

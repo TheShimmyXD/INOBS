@@ -7,6 +7,7 @@ import math
 import re
 import shutil
 import subprocess
+import sys
 import time
 from array import array
 from pathlib import Path
@@ -16,11 +17,13 @@ import pytest
 from services._01_service_engine import ENGINES
 from services._06_service_windows_engine import (
     FPS,
+    NO_WINDOW,
     RawTrack,
     VideoPump,
     WindowsEngine,
     build_encode_command,
     build_finish_command,
+    finish_to_mp4,
     frames_due,
     leftover_tracks,
     pcm_path,
@@ -85,6 +88,45 @@ def test_pump_length_follows_the_clock() -> None:
     assert pump.error is None
     assert pump.written == int((end - t0) * FPS)
     assert len(sink.getvalue()) == pump.written
+
+
+class _BrokenSink:
+    def write(self, _data: bytes) -> None:
+        raise BrokenPipeError(32, "Broken pipe")
+
+
+class _LiveProcess:
+    def poll(self) -> None:
+        return None
+
+
+def test_is_recording_is_false_when_the_image_stops() -> None:
+    # ffmpeg vivo pero la bomba muerta (su stdin se rompió): ya no se graba imagen.
+    engine = WindowsEngine()
+    engine._proc = _LiveProcess()  # type: ignore[assignment]
+    engine._pump = VideoPump(_FakeCamera(), _BrokenSink(), _Frame(0), time.monotonic())
+    engine._pump.start()
+    engine._pump.join(timeout=5)
+    assert isinstance(engine._pump.error, OSError)
+    assert not engine.is_recording()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="CREATE_NO_WINDOW es de Windows")
+def test_ffmpeg_runs_without_a_console_window(tmp_path: Path, monkeypatch) -> None:
+    # Desde pythonw, un ffmpeg con consola propia se cierra con ella y congela la imagen.
+    assert NO_WINDOW == subprocess.CREATE_NO_WINDOW
+    seen: dict = {}
+
+    def fake_run(cmd, **kwargs):
+        seen.update(kwargs)
+        Path(cmd[-1]).write_bytes(b"mp4")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    mkv = tmp_path / "a.mkv"
+    mkv.write_bytes(b"mkv")
+    finish_to_mp4("ffmpeg", mkv, [], tmp_path / "a.mp4")
+    assert seen["creationflags"] == NO_WINDOW
 
 
 def test_commands(tmp_path: Path) -> None:

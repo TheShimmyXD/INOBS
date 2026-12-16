@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from config import AppConfig, load_app_config
 from logic._00_logic_main import MainLogic
+from services._07_service_windows_shell import set_window_app_id
 from ui.blocks.logo import app_icon
 
 logger = logging.getLogger(__name__)
@@ -172,5 +173,10 @@ def run_app() -> None:
     app = QApplication.instance() or QApplication(sys.argv)
     app.setWindowIcon(app_icon())
     window = MainWindow(config=load_app_config())
+    # Con el Python de la Tienda la barra de tareas mostraría la ventana como Python.
+    hwnd = int(window.winId())
+    set_window_app_id(hwnd)
     window.show()
-    sys.exit(app.exec())
+    code = app.exec()
+    set_window_app_id(hwnd, None)
+    sys.exit(code)
