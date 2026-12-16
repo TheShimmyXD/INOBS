@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inobs"
-version = "0.1.0"
+version = "0.1.1"
 description = "Grabadora de pantalla mínima: Grabar, Parar y un MP4 sano (Windows 11 y Linux Wayland)."
 requires-python = ">=3.12"
 dependencies = [

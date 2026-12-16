@@ -6,6 +6,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.1.1] - 2026-12-16
+
 ### Corregido
 - Windows: ffmpeg ya no abre una consola al grabar ni al guardar. Desde `pythonw` Windows
   le abría una ventana propia y, si se cerraba, ffmpeg moría: la imagen quedaba congelada
