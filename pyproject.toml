@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inobs"
+version = "0.1.0"
+description = "Grabadora de pantalla mínima: Grabar, Parar y un MP4 sano (Windows 11 y Linux Wayland)."
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6>=6.7",
+    "dxcam; sys_platform == 'win32'",
+    "PyAudioWPatch; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools]
+# Solo se instalan las dependencias; el código se ejecuta desde la carpeta.
+packages = []
+py-modules = []
+
+[tool.python-programmer]
+# Tipo de proyecto para check_structure.py: "app" (PySide6) o "cli".
+type = "app"
+# Carpetas (relativas a la raiz) que check_structure.py no revisa, p. ej. ["tools/local"].
+exclude = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# .claude/ guarda skills del agente cuando las hay: no son código del proyecto.
+extend-exclude = ["resources", ".claude"]
+
+[tool.ruff.lint]
+# E/F: errores básicos, I: orden de imports, UP: sintaxis moderna,
+# B: errores frecuentes, SIM: simplificaciones, T20: prohíbe print.
+select = ["E", "F", "I", "UP", "B", "SIM", "T20"]
+# La longitud de línea la resuelve `ruff format`; no se duplica el aviso.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["T20"]
+

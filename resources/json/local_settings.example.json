@@ -1,0 +1,5 @@
+{
+  "_comment": "Copiar a local_settings.json y completar. local_settings.json no se versiona.",
+  "sql_server": "0.0.0.0",
+  "api_key": "REEMPLAZAR"
+}

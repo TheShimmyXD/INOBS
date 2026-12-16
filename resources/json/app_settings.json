@@ -1,0 +1,8 @@
+{
+  "headless": false,
+  "debug": false,
+  "browser": {
+    "page_timeout": 30,
+    "element_wait": 10
+  }
+}

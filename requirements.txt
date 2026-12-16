@@ -1,0 +1,6 @@
+# Dependencias para ejecutar INOBS (Python 3.12 o superior).
+# Instalar con: pip install -r requirements.txt
+PySide6>=6.7
+# Solo en Windows: captura de pantalla (DXGI) y de audio (WASAPI).
+dxcam; sys_platform == "win32"
+PyAudioWPatch; sys_platform == "win32"
